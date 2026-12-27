@@ -1,0 +1,374 @@
+[
+  {
+    "id": "ton_618",
+    "name": "TON 618",
+    "category": "blackHole",
+    "tagline": "El agujero negro más colosal conocido: 66 mil millones de soles",
+    "summary": "Un cuásar hiperluminoso a 10.4 mil millones de años luz cuyo horizonte de sucesos es tan grande que cabrían varios sistemas solares lado a lado.",
+    "whatIfStory": "Si reemplazáramos al Sol por TON 618, su horizonte de sucesos tragaría a Mercurio, Venus, la Tierra, Marte, Júpiter, Saturno, Urano, Neptuno y hasta el Cinturón de Kuiper. Su disco de acreción brilla más que 140 billones de soles juntos.",
+    "distanceLightYears": 10400000000.0,
+    "radiusInEarths": 30000000.0,
+    "gravityInGs": 0.0002,
+    "temperatureCelsius": 10000000.0,
+    "nasaQuery": "black hole accretion disk",
+    "imageBadge": "Visualización Científica NASA",
+    "accentHex": "#E6B85C",
+    "credit": "Datos científicos: NASA / Chandra X-ray Observatory",
+    "funFacts": [
+      "Su diámetro supera 40 veces la distancia del Sol a Plutón.",
+      "La luz que vemos hoy salió cuando el universo tenía apenas 3.4 mil millones de años.",
+      "Paradójicamente, en un agujero negro tan gigante las fuerzas de marea en el borde son tan suaves que cruzarías el horizonte sin sentir espaguetización inmediata."
+    ],
+    "quiz": {
+      "question": "¿Cuántos sistemas solares caben aproximadamente dentro del horizonte de sucesos de TON 618?",
+      "options": [
+        "Uno solo",
+        "Varios sistemas solares enteros lado a lado",
+        "Apenas el tamaño de Júpiter"
+      ],
+      "correctIndex": 1,
+      "explanation": "Su radio supera los 1,300 AU, más de 30 veces la órbita de Neptuno."
+    }
+  },
+  {
+    "id": "sagittarius_a",
+    "name": "Sagitario A*",
+    "category": "blackHole",
+    "tagline": "El titán gravitacional que ancla toda la Vía Láctea",
+    "summary": "Ubicado en el centro de nuestra galaxia, posee una masa de 4.3 millones de soles comprimidos en una región menor a la órbita de Mercurio.",
+    "whatIfStory": "Si estuvieras en una nave orbitando Sagitario A* cerca de su horizonte, cada hora tuya equivaldría a días o años en la Tierra debido a la dilatación temporal extrema. Verías el resto de la galaxia girar acelerado a tu alrededor.",
+    "distanceLightYears": 26670.0,
+    "radiusInEarths": 1880.0,
+    "gravityInGs": 3500000.0,
+    "temperatureCelsius": 1000000000.0,
+    "nasaQuery": "Sagittarius A black hole",
+    "imageBadge": "Foto Real • EHT / NASA",
+    "accentHex": "#F97316",
+    "credit": "Datos: Event Horizon Telescope / NASA",
+    "funFacts": [
+      "Fue fotografiado directamente por primera vez en 2022 por el Event Horizon Telescope.",
+      "La estrella S2 lo orbita alcanzando el 2.5% de la velocidad de la luz.",
+      "La luz que llega desde él tardó 26,670 años en atravesar el polvo galáctico."
+    ],
+    "quiz": {
+      "question": "¿Qué sucede con el tiempo si orbitás muy cerca de Sagitario A*?",
+      "options": [
+        "Corre más lento para vos respecto a la Tierra",
+        "Corre exactamente igual",
+        "Se invierte hacia el pasado"
+      ],
+      "correctIndex": 0,
+      "explanation": "La gravedad extrema curva el espacio-tiempo y frena tu reloj frente a un observador lejano."
+    }
+  },
+  {
+    "id": "m87_star",
+    "name": "M87*",
+    "category": "blackHole",
+    "tagline": "El primer agujero negro fotografiado de la historia",
+    "summary": "Un monstruo de 6.5 mil millones de masas solares en la galaxia Messier 87 que expulsa un chorro de plasma de 5,000 años luz.",
+    "whatIfStory": "Si el jet relativista de M87* apuntara hacia un planeta cercano, arrancaría su atmósfera en instantes y esterilizaría cualquier superficie con radiación gamma pura a casi la velocidad de la luz.",
+    "distanceLightYears": 53500000.0,
+    "radiusInEarths": 3000000.0,
+    "gravityInGs": 2300.0,
+    "temperatureCelsius": 6000000000.0,
+    "nasaQuery": "M87 black hole",
+    "imageBadge": "Foto Real • EHT / NASA",
+    "accentHex": "#FB7185",
+    "credit": "Imagen/Datos: EHT / NASA Hubble",
+    "funFacts": [
+      "Su masa equivale a 1,500 veces la de Sagitario A*.",
+      "Para fotografiarlo en 2019 se combinaron radiotelescopios del tamaño de la Tierra.",
+      "Su anillo dorado brillante es gas supercalentado girando casi a la velocidad de la luz."
+    ],
+    "quiz": {
+      "question": "¿Qué es el anillo brillante en la famosa foto de M87*?",
+      "options": [
+        "Lava sólida en su superficie",
+        "Gas y plasma supercalentado girando alrededor del agujero negro",
+        "Una nube de asteroides congelados"
+      ],
+      "correctIndex": 1,
+      "explanation": "Los agujeros negros no tienen superficie; el brillo proviene del disco de plasma en órbita."
+    }
+  },
+  {
+    "id": "psr_j1748",
+    "name": "PSR J1748-2446ad",
+    "category": "pulsar",
+    "tagline": "Una estrella del tamaño de una ciudad girando 716 veces por segundo",
+    "summary": "El púlsar de milisegundo más rápido conocido: tiene el doble de masa que el Sol comprimida en apenas 32 kilómetros de diámetro.",
+    "whatIfStory": "Si intentaras pararte en su ecuador, la superficie giraría bajo tus pies a casi un 24% de la velocidad de la luz (70,000 km por segundo). Una sola cucharadita de su materia pesaría más que el Monte Everest.",
+    "distanceLightYears": 18000.0,
+    "radiusInEarths": 0.0025,
+    "gravityInGs": 200000000000.0,
+    "temperatureCelsius": 600000.0,
+    "nasaQuery": "neutron star pulsar",
+    "imageBadge": "Visualización Científica NASA",
+    "accentHex": "#4CC9F0",
+    "credit": "Datos: NASA / Green Bank Observatory",
+    "funFacts": [
+      "Completa una rotación más rápido que las aspas de una licuadora industrial.",
+      "Si girara solo un poco más rápido, la fuerza centrífuga la despedazaría.",
+      "Emite haces de ondas de radio desde sus polos como un faro cósmico."
+    ],
+    "quiz": {
+      "question": "¿Cuánto mide aproximadamente el diámetro de este púlsar?",
+      "options": [
+        "Como el Sol (1.4 millones de km)",
+        "Como una ciudad (~32 km)",
+        "Como Júpiter (140,000 km)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Las estrellas de neutrones comprimen más masa que el Sol en el tamaño de una ciudad."
+    }
+  },
+  {
+    "id": "crab_pulsar",
+    "name": "Púlsar del Cangrejo",
+    "category": "pulsar",
+    "tagline": "El corazón eléctrico de una supernova que iluminó el cielo en el año 1054",
+    "summary": "Gira 30 veces por segundo en el centro de la Nebulosa del Cangrejo, alimentando toda la nube con vientos de partículas relativistas.",
+    "whatIfStory": "Si una supernova como la que creó al Púlsar del Cangrejo ocurriera a 30 años luz de la Tierra, brillaría tanto como la Luna llena incluso de día y dañaría nuestra capa de ozono.",
+    "distanceLightYears": 6500.0,
+    "radiusInEarths": 0.0016,
+    "gravityInGs": 150000000000.0,
+    "temperatureCelsius": 1600000.0,
+    "nasaQuery": "Crab Nebula",
+    "imageBadge": "Foto Real • NASA",
+    "accentHex": "#38BDF8",
+    "credit": "Imagen/Datos: NASA / ESA / Chandra",
+    "funFacts": [
+      "Astrónomos chinos y árabes registraron su explosión en el año 1054 como una 'estrella invitada' visible de día.",
+      "Irradia tanta energía electromagnética como 75,000 soles.",
+      "Su pulso se detecta en radio, luz visible, rayos X y rayos gamma."
+    ],
+    "quiz": {
+      "question": "¿En qué año observaron los humanos la explosión que originó al Púlsar del Cangrejo?",
+      "options": [
+        "En 1969",
+        "En 1054 d.C.",
+        "Hace 10 millones de años"
+      ],
+      "correctIndex": 1,
+      "explanation": "Fue registrada históricamente en 1054 en China, Japón y Medio Oriente."
+    }
+  },
+  {
+    "id": "hd_189733b",
+    "name": "HD 189733 b",
+    "category": "exoplanet",
+    "tagline": "El mundo azul cobalto donde llueve vidrio fundido de costado",
+    "summary": "Un gigante gaseoso hermoso a la distancia, pero un infierno mortal con vientos de 8,700 km/h y silicatos vaporizados en su atmósfera.",
+    "whatIfStory": "Si cayeras en paracaídas en HD 189733 b, su color azul te engañaría: no hay océanos. Vientos 7 veces más rápidos que el sonido te arrastrarían horizontalmente atravesado por lluvia de cristal fundido a 1,000 °C.",
+    "distanceLightYears": 64.5,
+    "radiusInEarths": 12.7,
+    "gravityInGs": 2.2,
+    "temperatureCelsius": 930.0,
+    "nasaQuery": "HD 189733 b",
+    "imageBadge": "Visualización Científica NASA",
+    "accentHex": "#4CC9F0",
+    "credit": "Datos: NASA Exoplanet Archive / Hubble",
+    "funFacts": [
+      "Orbita tan cerca de su estrella que un año ahí dura apenas 2.2 días terrestres.",
+      "Su color azul proviene de partículas de silicato (vidrio) dispersando luz azul.",
+      "Siempre muestra la misma cara a su estrella, como nuestra Luna."
+    ],
+    "quiz": {
+      "question": "¿Por qué es de color azul profundo el exoplaneta HD 189733 b?",
+      "options": [
+        "Tiene océanos profundos de agua líquida",
+        "Nubes cargadas de partículas de vidrio/silicato dispersan la luz azul",
+        "Está cubierto de hielo de metano"
+      ],
+      "correctIndex": 1,
+      "explanation": "Las partículas de silicato condensado en su atmósfera ardiente reflejan luz azul."
+    }
+  },
+  {
+    "id": "cancri_55e",
+    "name": "55 Cancri e",
+    "category": "exoplanet",
+    "tagline": "La supertierra con océanos de lava y un interior rico en carbono",
+    "summary": "Un planeta rocoso del doble de tamaño que la Tierra cuya cara diurna supera los 2,400 °C, fundiendo la roca en un océano global de magma.",
+    "whatIfStory": "Si pudieras mirar el cielo desde el lado nocturno de 55 Cancri e, verías nubes brillantes de vapor de roca y un horizonte ardiendo con olas de lava mientras su estrella gigante llena medio cielo.",
+    "distanceLightYears": 41.0,
+    "radiusInEarths": 1.87,
+    "gravityInGs": 2.25,
+    "temperatureCelsius": 2400.0,
+    "nasaQuery": "55 Cancri e",
+    "imageBadge": "Visualización Científica NASA",
+    "accentHex": "#F97316",
+    "credit": "Datos: NASA / James Webb Space Telescope",
+    "funFacts": [
+      "Un año en este planeta dura solo 17 horas terrestres.",
+      "En 2024 el telescopio James Webb detectó indicios de una atmósfera densa sobre su océano de magma.",
+      "Su gravedad haría que una persona de 70 kg pese casi 158 kg."
+    ],
+    "quiz": {
+      "question": "¿Cuánto dura un año completo en 55 Cancri e?",
+      "options": [
+        "17 horas terrestres",
+        "365 días",
+        "12 años"
+      ],
+      "correctIndex": 0,
+      "explanation": "Está tan pegado a su estrella que da una vuelta completa en menos de un día."
+    }
+  },
+  {
+    "id": "trappist_1e",
+    "name": "TRAPPIST-1e",
+    "category": "exoplanet",
+    "tagline": "Uno de los gemelos terrestres más prometedores en zona habitable",
+    "summary": "Parte de un sistema récord de 7 planetas rocosos alrededor de una estrella enana ultrafría; recibe casi la misma energía que la Tierra.",
+    "whatIfStory": "Si caminaras por la superficie de TRAPPIST-1e, el sol se vería de color salmón rojizo y 3 veces más grande en el cielo. Y en la noche verías a sus planetas hermanos cruzar el cielo más grandes que la Luna llena.",
+    "distanceLightYears": 40.7,
+    "radiusInEarths": 0.92,
+    "gravityInGs": 0.93,
+    "temperatureCelsius": -22.0,
+    "nasaQuery": "TRAPPIST-1",
+    "imageBadge": "Visualización Científica NASA",
+    "accentHex": "#34D399",
+    "credit": "Datos: NASA / Spitzer / JWST",
+    "funFacts": [
+      "Tiene el 92% del tamaño de la Tierra y gravedad muy similar (0.93g).",
+      "Los 7 planetas del sistema cabrían dentro de la órbita de Mercurio.",
+      "Es objetivo prioritario del telescopio James Webb para buscar gases atmosféricos."
+    ],
+    "quiz": {
+      "question": "¿Cuántos planetas rocosos forman el sistema TRAPPIST-1?",
+      "options": [
+        "2 planetas",
+        "7 planetas",
+        "15 planetas"
+      ],
+      "correctIndex": 1,
+      "explanation": "TRAPPIST-1 posee 7 planetas del tamaño aproximado de la Tierra."
+    }
+  },
+  {
+    "id": "kepler_186f",
+    "name": "Kepler-186f",
+    "category": "exoplanet",
+    "tagline": "Un mundo rocoso donde la fotosíntesis podría ser roja o negra",
+    "summary": "El primer planeta del tamaño de la Tierra descubierto dentro de la zona habitable de otra estrella, a 580 años luz.",
+    "whatIfStory": "Si hubiera bosques en Kepler-186f, sus hojas probablemente no serían verdes sino rojo oscuro o casi negras para absorber mejor la tenue luz infrarroja de su estrella enana roja.",
+    "distanceLightYears": 582.0,
+    "radiusInEarths": 1.17,
+    "gravityInGs": 1.1,
+    "temperatureCelsius": -85.0,
+    "nasaQuery": "Kepler-186f",
+    "imageBadge": "Visualización Científica NASA",
+    "accentHex": "#FB7185",
+    "credit": "Datos: NASA Ames / Kepler Mission",
+    "funFacts": [
+      "El mediodía en Kepler-186f es tan tenue como una hora antes del atardecer en la Tierra.",
+      "Su año dura 130 días terrestres.",
+      "Con nuestra tecnología actual tardaríamos millones de años en llegar."
+    ],
+    "quiz": {
+      "question": "¿Por qué las plantas hipotéticas de Kepler-186f podrían ser rojas o muy oscuras?",
+      "options": [
+        "Para aprovechar la luz rojiza e infrarroja de su estrella enana roja",
+        "Por la lluvia ácida",
+        "Porque no existe gravedad"
+      ],
+      "correctIndex": 0,
+      "explanation": "Los pigmentos evolucionarían para capturar las longitudes de onda más abundantes de su estrella."
+    }
+  },
+  {
+    "id": "pillars_of_creation",
+    "name": "Pilares de la Creación",
+    "category": "nebula",
+    "tagline": "Torres de gas interestelar de 5 años luz donde nacen estrellas",
+    "summary": "Columnas colosales de hidrógeno y polvo en la Nebulosa del Águila esculpidas por la radiación ultravioleta de estrellas jóvenes.",
+    "whatIfStory": "Si metieras todo nuestro Sistema Solar dentro de la punta de uno de estos pilares, no alcanzaría ni para iluminar una esquina: la columna principal mide unos 4 a 5 años luz de altura.",
+    "distanceLightYears": 6500.0,
+    "radiusInEarths": 4000000000.0,
+    "gravityInGs": 0.000001,
+    "temperatureCelsius": -250.0,
+    "nasaQuery": "Pillars of Creation",
+    "imageBadge": "Foto Real • James Webb",
+    "accentHex": "#E6B85C",
+    "credit": "Imagen/Datos: NASA / ESA / CSA / STScI",
+    "funFacts": [
+      "El telescopio James Webb reveló cientos de estrellas recién nacidas ocultas dentro del polvo.",
+      "El gas es tan tenue que en la Tierra lo consideraríamos un vacío casi perfecto.",
+      "Probablemente ya fueron erosionados por una onda de supernova cuya luz aún no nos llega."
+    ],
+    "quiz": {
+      "question": "¿Qué ocurre principalmente dentro de los Pilares de la Creación?",
+      "options": [
+        "Colisionan galaxias enteras",
+        "Nacen nuevas estrellas a partir del colapso de gas y polvo",
+        "Se destruyen agujeros negros"
+      ],
+      "correctIndex": 1,
+      "explanation": "Son regiones densas de formación estelar."
+    }
+  },
+  {
+    "id": "jwst",
+    "name": "Telescopio James Webb",
+    "category": "mission",
+    "tagline": "La máquina del tiempo infrarroja con espejo de oro a 1.5 millones de km",
+    "summary": "El observatorio espacial más poderoso jamás construido, capaz de ver las primeras galaxias formadas tras el Big Bang.",
+    "whatIfStory": "Si pusieras una abeja en la Luna, los sensores térmicos infrarrojos del James Webb podrían detectar su calor corporal. Su parasol mantiene los espejos a -233 °C mientras el otro lado arde bajo el Sol.",
+    "distanceLightYears": 0.00000016,
+    "radiusInEarths": 0.000001,
+    "gravityInGs": 0.0,
+    "temperatureCelsius": -233.0,
+    "nasaQuery": "James Webb Space Telescope",
+    "imageBadge": "Foto Real • NASA",
+    "accentHex": "#E6B85C",
+    "credit": "Datos: NASA / ESA / CSA",
+    "funFacts": [
+      "Sus 18 espejos hexagonales de berilio están recubiertos con apenas 48 gramos de oro puro.",
+      "Orbita el punto L2, a 1.5 millones de km de la Tierra.",
+      "Puede analizar atmósferas de exoplanetas buscando agua, metano y CO2."
+    ],
+    "quiz": {
+      "question": "¿Por qué los espejos del James Webb están recubiertos de oro?",
+      "options": [
+        "Para reflejar con máxima eficiencia la luz infrarroja",
+        "Por pura estética",
+        "Para pesar más en el espacio"
+      ],
+      "correctIndex": 0,
+      "explanation": "El oro refleja la luz infrarroja mucho mejor que el aluminio o la plata."
+    }
+  },
+  {
+    "id": "perseverance",
+    "name": "Rover Perseverance",
+    "category": "mission",
+    "tagline": "El laboratorio móvil buscando huellas de vida antigua en Marte",
+    "summary": "Explora el antiguo delta fluvial del cráter Jezero desde 2021, recolectando muestras de roca para traer a la Tierra en el futuro.",
+    "whatIfStory": "Si estuvieras al lado de Perseverance en Marte, escucharías el silencio casi absoluto del desierto marciano roto solo por el zumbido eléctrico de sus ruedas de titanio y el viento fino golpeando el micrófono.",
+    "distanceLightYears": 0.000000024,
+    "radiusInEarths": 0.0000002,
+    "gravityInGs": 0.38,
+    "temperatureCelsius": -63.0,
+    "nasaQuery": "Perseverance rover Mars",
+    "imageBadge": "Foto Real • NASA",
+    "accentHex": "#F97316",
+    "credit": "Datos: NASA / JPL-Caltech",
+    "funFacts": [
+      "Llevó al helicóptero Ingenuity, la primera aeronave en volar en otro planeta (72 vuelos).",
+      "Lleva el experimento MOXIE, que logró fabricar oxígeno respirable desde el CO2 marciano.",
+      "Funciona con energía nuclear de plutonio-238."
+    ],
+    "quiz": {
+      "question": "¿Qué logró el experimento MOXIE a bordo de Perseverance?",
+      "options": [
+        "Encontrar océanos subterráneos",
+        "Producir oxígeno respirable a partir de la atmósfera de Marte",
+        "Lanzar cohetes desde Marte"
+      ],
+      "correctIndex": 1,
+      "explanation": "MOXIE convirtió dióxido de carbono marciano en oxígeno puro por primera vez."
+    }
+  }
+]
