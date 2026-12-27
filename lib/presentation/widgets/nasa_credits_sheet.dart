@@ -95,7 +95,7 @@ class _NasaCreditsSheetState extends State<NasaCreditsSheet> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Sacá tu API Key gratis en api.nasa.gov (1,000 consultas/hora) y pegala acá para usar Asteroides, Sol, EPIC y APOD sin límites:',
+                    'APOD, DONKI (Sol), EPIC (Tierra), EONET, Exoplanetas y la Biblioteca de Imágenes ya funcionan sin clave. Solo Asteroides (NeoWs) usa API Key gratis de api.nasa.gov (1,000 consultas/hora):',
                     style: TextStyle(
                       fontSize: 12,
                       color: CosmosColors.textSecondary,

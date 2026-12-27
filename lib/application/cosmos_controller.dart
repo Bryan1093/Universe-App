@@ -170,11 +170,12 @@ class CosmosController extends ChangeNotifier {
 
   final Map<String, String> _objectImageUrls = {};
   final Map<String, List<NasaMediaItem>> _telescopeGalleries = {};
+  final Map<String, String?> _telescopeGalleryErrors = {};
+  final Set<String> _loadingGalleryKeys = {};
   final Map<String, int> _telescopePages = {};
   final Map<String, bool> _telescopeHasMore = {};
   String _selectedTelescopeId = 'jwst';
   int _selectedTopicIndex = 0;
-  bool _loadingTelescopeGallery = false;
   bool _loadingMoreTelescopePhotos = false;
 
   // Live Radar state (lazy-loaded on tab open)
@@ -182,10 +183,15 @@ class CosmosController extends ChangeNotifier {
   List<SolarFlareEvent> _solarFlares = const [];
   List<EarthNaturalEvent> _naturalEvents = const [];
   List<LiveExoplanet> _liveExoplanets = const [];
+  String? _asteroidsError;
+  String? _solarFlaresError;
+  String? _naturalEventsError;
+  String? _exoplanetsError;
   bool _loadingRadar = false;
   bool _radarLoaded = false;
 
   List<NasaMediaItem> _searchResults = const [];
+  String? _searchError;
   String? _lastTranslatedQuery;
   bool _isSearchingNasa = false;
   bool _loadingLiveFeed = false;
@@ -207,11 +213,13 @@ class CosmosController extends ChangeNotifier {
 
   String get selectedTelescopeId => _selectedTelescopeId;
   int get selectedTopicIndex => _selectedTopicIndex;
-  bool get loadingTelescopeGallery => _loadingTelescopeGallery;
+  bool get loadingTelescopeGallery =>
+      _loadingGalleryKeys.contains(_activeGalleryKey);
   bool get loadingMoreTelescopePhotos => _loadingMoreTelescopePhotos;
   String get _activeGalleryKey => '${_selectedTelescopeId}_$_selectedTopicIndex';
   List<NasaMediaItem> get activeTelescopePhotos =>
       _telescopeGalleries[_activeGalleryKey] ?? const [];
+  String? get activeTelescopeError => _telescopeGalleryErrors[_activeGalleryKey];
   bool get canLoadMoreTelescopePhotos =>
       _telescopeHasMore[_activeGalleryKey] ?? false;
 
@@ -224,9 +232,14 @@ class CosmosController extends ChangeNotifier {
   List<SolarFlareEvent> get solarFlares => _solarFlares;
   List<EarthNaturalEvent> get naturalEvents => _naturalEvents;
   List<LiveExoplanet> get liveExoplanets => _liveExoplanets;
+  String? get asteroidsError => _asteroidsError;
+  String? get solarFlaresError => _solarFlaresError;
+  String? get naturalEventsError => _naturalEventsError;
+  String? get exoplanetsError => _exoplanetsError;
   bool get loadingRadar => _loadingRadar;
 
   List<NasaMediaItem> get searchResults => _searchResults;
+  String? get searchError => _searchError;
   String? get lastTranslatedQuery => _lastTranslatedQuery;
   bool get isSearchingNasa => _isSearchingNasa;
   bool get loadingLiveFeed => _loadingLiveFeed;
@@ -296,8 +309,16 @@ class CosmosController extends ChangeNotifier {
     for (final obj in _objects) {
       if (_objectImageUrls.containsKey(obj.id)) continue;
       tasks.add(() async {
-        final items =
+        if (obj.nasaId.isNotEmpty) {
+          final byId = await _nasaApiService.fetchNasaItemById(obj.nasaId);
+          if (!_disposed && byId.isSuccess && byId.data != null) {
+            _objectImageUrls[obj.id] = byId.data!.imageUrl;
+            return;
+          }
+        }
+        final res =
             await _nasaApiService.searchNasaLibrary(obj.nasaQuery, limit: 1);
+        final items = res.data ?? const [];
         if (!_disposed && items.isNotEmpty) {
           _objectImageUrls[obj.id] = items.first.imageUrl;
         }
@@ -307,8 +328,9 @@ class CosmosController extends ChangeNotifier {
     for (final entry in _simulatorQueries.entries) {
       if (_objectImageUrls.containsKey(entry.key)) continue;
       tasks.add(() async {
-        final items =
+        final res =
             await _nasaApiService.searchNasaLibrary(entry.value, limit: 1);
+        final items = res.data ?? const [];
         if (!_disposed && items.isNotEmpty) {
           _objectImageUrls[entry.key] = items.first.imageUrl;
         }
@@ -330,9 +352,17 @@ class CosmosController extends ChangeNotifier {
     await _loadActiveTelescopeGallery();
   }
 
+  Future<void> retryActiveTelescopeGallery() async {
+    final key = _activeGalleryKey;
+    _telescopeGalleries.remove(key);
+    _telescopeGalleryErrors.remove(key);
+    await _loadActiveTelescopeGallery();
+  }
+
   Future<void> _loadActiveTelescopeGallery() async {
     final key = _activeGalleryKey;
-    if (_telescopeGalleries.containsKey(key)) {
+    if (_telescopeGalleries.containsKey(key) ||
+        _loadingGalleryKeys.contains(key)) {
       if (!_disposed) notifyListeners();
       return;
     }
@@ -343,10 +373,11 @@ class CosmosController extends ChangeNotifier {
         ? config.topics[_selectedTopicIndex].query
         : config.baseQuery;
 
-    _loadingTelescopeGallery = true;
+    _loadingGalleryKeys.add(key);
+    _telescopeGalleryErrors.remove(key);
     if (!_disposed) notifyListeners();
 
-    final items = await _nasaApiService.searchNasaLibrary(
+    final result = await _nasaApiService.searchNasaLibrary(
       query,
       limit: 12,
       yearStart: config.yearStart,
@@ -355,17 +386,26 @@ class CosmosController extends ChangeNotifier {
     );
     if (_disposed) return;
 
+    _loadingGalleryKeys.remove(key);
+    if (!result.isSuccess) {
+      // Do not cache failed galleries so the user can retry cleanly.
+      _telescopeGalleryErrors[key] =
+          result.message ?? 'Error al cargar la galería.';
+      notifyListeners();
+      return;
+    }
+
+    final items = result.data ?? const [];
     final sorted = List<NasaMediaItem>.from(items)
       ..sort((a, b) => b.dateCreated.compareTo(a.dateCreated));
     _telescopeGalleries[key] = sorted;
     _telescopePages[key] = 1;
     _telescopeHasMore[key] = items.length >= 12;
-    _loadingTelescopeGallery = false;
     notifyListeners();
   }
 
   Future<void> loadMoreTelescopePhotos() async {
-    if (_loadingMoreTelescopePhotos || _loadingTelescopeGallery) return;
+    if (_loadingMoreTelescopePhotos || loadingTelescopeGallery) return;
     final key = _activeGalleryKey;
     if (!(_telescopeHasMore[key] ?? false)) return;
 
@@ -379,7 +419,7 @@ class CosmosController extends ChangeNotifier {
     _loadingMoreTelescopePhotos = true;
     if (!_disposed) notifyListeners();
 
-    final items = await _nasaApiService.searchNasaLibrary(
+    final result = await _nasaApiService.searchNasaLibrary(
       query,
       limit: 12,
       yearStart: config.yearStart,
@@ -388,6 +428,13 @@ class CosmosController extends ChangeNotifier {
     );
     if (_disposed) return;
 
+    if (!result.isSuccess) {
+      _loadingMoreTelescopePhotos = false;
+      notifyListeners();
+      return;
+    }
+
+    final items = result.data ?? const [];
     final existing = List<NasaMediaItem>.from(_telescopeGalleries[key] ?? []);
     final seenIds = existing.map((e) => e.nasaId).toSet();
     final added = items.where((e) => !seenIds.contains(e.nasaId)).toList();
@@ -423,6 +470,10 @@ class CosmosController extends ChangeNotifier {
   Future<void> loadRadarData({bool force = false}) async {
     if (_loadingRadar || (_radarLoaded && !force)) return;
     _loadingRadar = true;
+    _asteroidsError = null;
+    _solarFlaresError = null;
+    _naturalEventsError = null;
+    _exoplanetsError = null;
     if (!_disposed) notifyListeners();
 
     final asteroidsF = _nasaApiService.fetchTodayAsteroids();
@@ -436,11 +487,18 @@ class CosmosController extends ChangeNotifier {
     final exoplanets = await exoF;
 
     if (_disposed) return;
-    _todayAsteroids = asteroids;
-    _solarFlares = flares;
-    _naturalEvents = natural;
-    _liveExoplanets = exoplanets;
-    _radarLoaded = true;
+    _todayAsteroids = asteroids.data ?? const [];
+    _asteroidsError = asteroids.error != null ? asteroids.message : null;
+    _solarFlares = flares.data ?? const [];
+    _solarFlaresError = flares.error != null ? flares.message : null;
+    _naturalEvents = natural.data ?? const [];
+    _naturalEventsError = natural.error != null ? natural.message : null;
+    _liveExoplanets = exoplanets.data ?? const [];
+    _exoplanetsError = exoplanets.error != null ? exoplanets.message : null;
+    _radarLoaded = asteroids.isSuccess ||
+        flares.isSuccess ||
+        natural.isSuccess ||
+        exoplanets.isSuccess;
     _loadingRadar = false;
     notifyListeners();
   }
@@ -462,33 +520,45 @@ class CosmosController extends ChangeNotifier {
     await _loadLiveNasaContent();
   }
 
-  Future<List<NasaMediaItem>> loadPhotosForObject(CosmicObject obj) {
-    return _nasaApiService.searchNasaLibrary(obj.nasaQuery, limit: 6);
+  Future<List<NasaMediaItem>> loadPhotosForObject(CosmicObject obj) async {
+    final res = await _nasaApiService.searchNasaLibrary(obj.nasaQuery, limit: 6);
+    return res.data ?? const [];
   }
 
   Future<List<NasaMediaItem>> loadPhotosForStar(StarEntry star) async {
     final query = star.nasaQuery.isNotEmpty ? star.nasaQuery : star.name;
     final primary = await _nasaApiService.searchNasaLibrary(query, limit: 6);
-    if (primary.isNotEmpty) return primary;
-    return _nasaApiService.searchNasaLibrary('nebula star cluster', limit: 6);
+    if ((primary.data ?? const []).isNotEmpty) return primary.data!;
+    final fallback = await _nasaApiService.searchNasaLibrary(
+      'nebula star cluster',
+      limit: 6,
+    );
+    return fallback.data ?? const [];
   }
 
   Future<void> searchNasaArchive(String query) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
       _searchResults = const [];
+      _searchError = null;
       _lastTranslatedQuery = null;
       notifyListeners();
       return;
     }
     _isSearchingNasa = true;
+    _searchError = null;
     final translated = SpaceQueryTranslator.toEnglishNasaQuery(trimmed);
     _lastTranslatedQuery = translated;
     notifyListeners();
 
-    final items = await _nasaApiService.searchNasaLibrary(translated, limit: 15);
+    final res = await _nasaApiService.searchNasaLibrary(translated, limit: 15);
     if (_disposed) return;
-    _searchResults = items;
+    if (!res.isSuccess) {
+      _searchResults = const [];
+      _searchError = res.message ?? 'Error al buscar en el archivo NASA.';
+    } else {
+      _searchResults = res.data ?? const [];
+    }
     _isSearchingNasa = false;
     notifyListeners();
   }

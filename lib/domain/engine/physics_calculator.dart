@@ -45,7 +45,8 @@ class PhysicsCalculator {
     return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
   }
 
-  static String formatTemperature(double celsius) {
+  static String formatTemperature(double? celsius) {
+    if (celsius == null) return 'Sin dato';
     return '${formatLargeNumber(celsius)} °C';
   }
 
@@ -78,7 +79,8 @@ class PhysicsCalculator {
     return '${formatLargeNumber(earths)} × Tierra';
   }
 
-  static String formatDistance(double lightYears) {
+  static String formatDistance(double? lightYears) {
+    if (lightYears == null) return 'Sin dato';
     if (lightYears < 0.0001) {
       final km = lightYears * kmPerLightYear;
       return '${formatLargeNumber(km)} km';

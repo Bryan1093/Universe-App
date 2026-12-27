@@ -112,10 +112,13 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
   }
 
   Widget _buildAsteroids(CosmosController ctrl) {
+    if (ctrl.asteroidsError != null) {
+      return _errorCard(ctrl.asteroidsError!, () => ctrl.loadRadarData(force: true));
+    }
     final items = ctrl.todayAsteroids;
     if (items.isEmpty) {
       return _emptyCard(
-        'Sin datos de asteroides ahora (NASA NeoWs). Si usás DEMO_KEY compartida y superó el límite, cargá tu API Key gratis en el botón ⓘ de arriba.',
+        'No se registraron asteroides cercanos para hoy (NASA NeoWs).',
       );
     }
     return Column(
@@ -127,7 +130,17 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
         ),
         const SizedBox(height: 10),
         ...items.map((a) {
-          final avgDia = (a.diameterMinMeters + a.diameterMaxMeters) * 0.5;
+          final hasDiameter =
+              a.diameterMinMeters != null && a.diameterMaxMeters != null;
+          final diameterLabel = hasDiameter
+              ? 'Diámetro ~${((a.diameterMinMeters! + a.diameterMaxMeters!) * 0.5).toStringAsFixed(0)} m'
+              : 'Diámetro: Sin dato';
+          final velocityLabel = a.velocityKmPerHour != null
+              ? '${PhysicsCalculator.formatLargeNumber(a.velocityKmPerHour!)} km/h'
+              : 'Velocidad: Sin dato';
+          final distanceLabel = a.missDistanceKm != null
+              ? 'A ${PhysicsCalculator.formatLargeNumber(a.missDistanceKm!)} km'
+              : 'Distancia: Sin dato';
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: CosmosGlassCard(
@@ -165,17 +178,15 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
                     runSpacing: 6,
                     children: [
                       JwstHexBadge(
-                        label: 'Diámetro ~${avgDia.toStringAsFixed(0)} m',
+                        label: diameterLabel,
                         color: CosmosColors.pulsarCyan,
                       ),
                       JwstHexBadge(
-                        label:
-                            '${PhysicsCalculator.formatLargeNumber(a.velocityKmPerHour)} km/h',
+                        label: velocityLabel,
                         color: CosmosColors.jwstGold,
                       ),
                       JwstHexBadge(
-                        label:
-                            'A ${PhysicsCalculator.formatLargeNumber(a.missDistanceKm)} km',
+                        label: distanceLabel,
                         color: CosmosColors.textSecondary,
                       ),
                     ],
@@ -190,6 +201,9 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
   }
 
   Widget _buildSolar(CosmosController ctrl) {
+    if (ctrl.solarFlaresError != null) {
+      return _errorCard(ctrl.solarFlaresError!, () => ctrl.loadRadarData(force: true));
+    }
     final flares = ctrl.solarFlares;
     if (flares.isEmpty) {
       return _emptyCard(
@@ -275,6 +289,12 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
   }
 
   Widget _buildEarthEvents(CosmosController ctrl) {
+    if (ctrl.naturalEventsError != null) {
+      return _errorCard(
+        ctrl.naturalEventsError!,
+        () => ctrl.loadRadarData(force: true),
+      );
+    }
     final events = ctrl.naturalEvents;
     if (events.isEmpty) {
       return _emptyCard(
@@ -331,10 +351,16 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
   }
 
   Widget _buildExoplanets(CosmosController ctrl) {
+    if (ctrl.exoplanetsError != null) {
+      return _errorCard(
+        ctrl.exoplanetsError!,
+        () => ctrl.loadRadarData(force: true),
+      );
+    }
     final planets = ctrl.liveExoplanets;
     if (planets.isEmpty) {
       return _emptyCard(
-        'Conectate a internet para consultar los últimos exoplanetas confirmados en el archivo NASA / Caltech.',
+        'No se encontraron exoplanetas recientes en el archivo NASA / Caltech.',
       );
     }
     return Column(
@@ -346,55 +372,90 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
         ),
         const SizedBox(height: 10),
         ...planets.map(
-          (p) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: CosmosGlassCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          p.name,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: CosmosColors.jwstGold,
+          (p) {
+            final radiusText = p.radiusEarths != null
+                ? '${p.radiusEarths!.toStringAsFixed(2)}× Tierra'
+                : 'Sin dato';
+            final distText = PhysicsCalculator.formatDistance(
+              p.distanceLightYears,
+            );
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: CosmosGlassCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            p.name,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: CosmosColors.jwstGold,
+                            ),
                           ),
                         ),
-                      ),
-                      JwstHexBadge(
-                        label: '${p.discoveryYear}',
-                        color: CosmosColors.pulsarCyan,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Estrella: ${p.hostStar} • Método: ${p.discoveryMethod}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: CosmosColors.textSecondary,
+                        JwstHexBadge(
+                          label: p.discoveryYear != null
+                              ? '${p.discoveryYear}'
+                              : 'Sin dato',
+                          color: CosmosColors.pulsarCyan,
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Radio: ${p.radiusEarths.toStringAsFixed(2)}× Tierra • Distancia: ${PhysicsCalculator.formatDistance(p.distanceLightYears)}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: CosmosColors.textPrimary,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                    const SizedBox(height: 4),
+                    Text(
+                      'Estrella: ${p.hostStar} • Método: ${p.discoveryMethod}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: CosmosColors.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(
+                      'Radio: $radiusText • Distancia: $distText',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: CosmosColors.textPrimary,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ],
+    );
+  }
+
+  Widget _errorCard(String message, VoidCallback onRetry) {
+    return CosmosGlassCard(
+      borderColor: CosmosColors.redGiantRose.withValues(alpha: 0.55),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            message,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: CosmosColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text('Reintentar'),
+          ),
+        ],
+      ),
     );
   }
 

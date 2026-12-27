@@ -133,7 +133,32 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
         const SizedBox(height: 14),
 
-        if (ctrl.searchResults.isNotEmpty) ...[
+        if (ctrl.searchError != null) ...[
+          CosmosGlassCard(
+            borderColor: CosmosColors.redGiantRose.withValues(alpha: 0.55),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ctrl.searchError!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: CosmosColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: query.isEmpty
+                      ? null
+                      : () => ctrl.searchNasaArchive(query),
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ] else if (ctrl.searchResults.isNotEmpty) ...[
           const Text(
             'RESULTADOS EN ARCHIVO NASA',
             style: TextStyle(

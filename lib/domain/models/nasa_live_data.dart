@@ -2,19 +2,19 @@ class NearEarthAsteroid {
   const NearEarthAsteroid({
     required this.id,
     required this.name,
-    required this.diameterMinMeters,
-    required this.diameterMaxMeters,
-    required this.velocityKmPerHour,
-    required this.missDistanceKm,
+    this.diameterMinMeters,
+    this.diameterMaxMeters,
+    this.velocityKmPerHour,
+    this.missDistanceKm,
     required this.isPotentiallyHazardous,
   });
 
   final String id;
   final String name;
-  final double diameterMinMeters;
-  final double diameterMaxMeters;
-  final double velocityKmPerHour;
-  final double missDistanceKm;
+  final double? diameterMinMeters;
+  final double? diameterMaxMeters;
+  final double? velocityKmPerHour;
+  final double? missDistanceKm;
   final bool isPotentiallyHazardous;
 }
 
@@ -66,16 +66,16 @@ class LiveExoplanet {
   const LiveExoplanet({
     required this.name,
     required this.hostStar,
-    required this.discoveryYear,
+    this.discoveryYear,
     required this.discoveryMethod,
-    required this.radiusEarths,
-    required this.distanceLightYears,
+    this.radiusEarths,
+    this.distanceLightYears,
   });
 
   final String name;
   final String hostStar;
-  final int discoveryYear;
+  final int? discoveryYear;
   final String discoveryMethod;
-  final double radiusEarths;
-  final double distanceLightYears;
+  final double? radiusEarths;
+  final double? distanceLightYears;
 }

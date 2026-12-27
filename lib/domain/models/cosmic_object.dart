@@ -64,6 +64,9 @@ class CosmicObject {
     required this.gravityInGs,
     required this.temperatureCelsius,
     required this.nasaQuery,
+    this.nasaId = '',
+    this.mediaType = 'Archivo NASA',
+    this.sourceUrl = '',
     required this.accentHex,
     required this.credit,
     this.imageBadge = 'Archivo NASA',
@@ -80,8 +83,11 @@ class CosmicObject {
   final double distanceLightYears;
   final double radiusInEarths;
   final double gravityInGs;
-  final double temperatureCelsius;
+  final double? temperatureCelsius;
   final String nasaQuery;
+  final String nasaId;
+  final String mediaType;
+  final String sourceUrl;
   final String accentHex;
   final String credit;
   final String imageBadge;
@@ -99,8 +105,11 @@ class CosmicObject {
       distanceLightYears: (json['distanceLightYears'] as num).toDouble(),
       radiusInEarths: (json['radiusInEarths'] as num).toDouble(),
       gravityInGs: (json['gravityInGs'] as num).toDouble(),
-      temperatureCelsius: (json['temperatureCelsius'] as num).toDouble(),
+      temperatureCelsius: (json['temperatureCelsius'] as num?)?.toDouble(),
       nasaQuery: json['nasaQuery'] as String,
+      nasaId: json['nasaId'] as String? ?? '',
+      mediaType: json['mediaType'] as String? ?? 'Archivo NASA',
+      sourceUrl: json['sourceUrl'] as String? ?? '',
       accentHex: json['accentHex'] as String,
       credit: json['credit'] as String,
       imageBadge: json['imageBadge'] as String? ?? 'Archivo NASA',

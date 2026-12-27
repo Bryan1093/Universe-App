@@ -178,6 +178,29 @@ class TodayScreen extends StatelessWidget {
                 child: CircularProgressIndicator(color: CosmosColors.jwstGold),
               ),
             )
+          else if (controller.activeTelescopeError != null &&
+              telescopePhotos.isEmpty)
+            CosmosGlassCard(
+              borderColor: CosmosColors.redGiantRose.withValues(alpha: 0.55),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    controller.activeTelescopeError!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: CosmosColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => controller.retryActiveTelescopeGallery(),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('Reintentar'),
+                  ),
+                ],
+              ),
+            )
           else if (telescopePhotos.isEmpty)
             const CosmosGlassCard(
               child: Text(

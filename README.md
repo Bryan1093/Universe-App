@@ -1,16 +1,22 @@
-# astralis_cosmos
+# Astralis
 
-A new Flutter project.
+Atlas astronómico interactivo en español construido en Flutter con datos e imágenes reales de APIs públicas de la NASA y archivos científicos abiertos.
 
-## Getting Started
+> **Aviso:** Astralis es una aplicación educativa independiente y no está afiliada ni respaldada por la NASA, ESA o JPL.
 
-This project is a starting point for a Flutter application.
+## Fuentes de datos integradas
 
-A few resources to get you started if this is your first Flutter project:
+- **APOD** (`science.nasa.gov/wp-json/wp/v2/apod-basic`): Imagen astronómica del día y archivo histórico (sin API key).
+- **NASA Image and Video Library** (`images-api.nasa.gov`): Galerías reales de James Webb, Hubble, Chandra, SDO, Perseverance, Cassini e ISS (sin API key).
+- **EPIC** (`epic.gsfc.nasa.gov/api/natural`): Disco completo de la Tierra desde el punto Lagrange L1 (sin API key).
+- **DONKI** (`ccmc.gsfc.nasa.gov/DONKI-API/get/FLR`): Registro de llamaradas solares (sin API key).
+- **EONET** (`eonet.gsfc.nasa.gov/api/v3/events`): Eventos naturales activos en la Tierra (sin API key).
+- **NASA Exoplanet Archive** (`exoplanetarchive.ipac.caltech.edu/TAP/sync`): Exoplanetas confirmados sobre tabla `pscomppars` (sin API key).
+- **NeoWs** (`api.nasa.gov/neo/rest/v1/feed`): Asteroides cercanos a la Tierra (usa `NASA_API_KEY` o `DEMO_KEY`).
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Pruebas y análisis
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+flutter analyze --no-pub
+$env:NO_PROXY='127.0.0.1,localhost'; $env:no_proxy='127.0.0.1,localhost'; flutter test --no-pub
+```

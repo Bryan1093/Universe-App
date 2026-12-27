@@ -1,5 +1,5 @@
 name: astralis_cosmos
-description: "A new Flutter project."
+description: "Astralis — Atlas astronómico en español con datos e imágenes reales de la NASA."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

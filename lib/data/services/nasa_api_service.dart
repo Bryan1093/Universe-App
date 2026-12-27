@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
 import '../../domain/engine/html_cleaner.dart';
+import '../../domain/models/api_result.dart';
 import '../../domain/models/daily_cosmos.dart';
 import '../../domain/models/nasa_live_data.dart';
 
@@ -11,18 +14,19 @@ abstract class NasaApiService {
   set apiKey(String value);
 
   Future<DailyApod?> fetchDailyApod({String? dateIso});
-  Future<List<NasaMediaItem>> searchNasaLibrary(
+  Future<ApiResult<List<NasaMediaItem>>> searchNasaLibrary(
     String query, {
     int limit = 12,
     int? yearStart,
     String? center,
     int page = 1,
   });
-  Future<List<NearEarthAsteroid>> fetchTodayAsteroids();
-  Future<List<SolarFlareEvent>> fetchRecentSolarFlares();
+  Future<ApiResult<NasaMediaItem?>> fetchNasaItemById(String nasaId);
+  Future<ApiResult<List<NearEarthAsteroid>>> fetchTodayAsteroids();
+  Future<ApiResult<List<SolarFlareEvent>>> fetchRecentSolarFlares();
   Future<EpicEarthImage?> fetchLatestEpicEarth();
-  Future<List<EarthNaturalEvent>> fetchEarthNaturalEvents();
-  Future<List<LiveExoplanet>> fetchLatestExoplanets();
+  Future<ApiResult<List<EarthNaturalEvent>>> fetchEarthNaturalEvents();
+  Future<ApiResult<List<LiveExoplanet>>> fetchLatestExoplanets();
 }
 
 class HttpNasaApiService implements NasaApiService {
@@ -62,27 +66,69 @@ class HttpNasaApiService implements NasaApiService {
     return '$yy$mm$dd';
   }
 
+  ApiResult<T> _classifyError<T>(Object error) {
+    if (error is SocketException ||
+        error is TimeoutException ||
+        error is http.ClientException) {
+      return const ApiResult.fail(
+        ApiFailureKind.offline,
+        'Sin conexión a internet o tiempo de espera agotado.',
+      );
+    }
+    return const ApiResult.fail(
+      ApiFailureKind.serverError,
+      'No se pudo procesar la respuesta del servidor NASA.',
+    );
+  }
+
+  Future<ApiResult<T>> _getAndParse<T>(
+    Uri uri,
+    T Function(String body) parser, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    try {
+      final resp = await _client.get(uri).timeout(timeout);
+      if (resp.statusCode == 429) {
+        return const ApiResult.fail(
+          ApiFailureKind.rateLimited,
+          'Se alcanzó el límite temporal de peticiones (HTTP 429). Probá nuevamente en unos minutos o cargá tu API Key propia.',
+        );
+      }
+      if (resp.statusCode != 200) {
+        return ApiResult.fail(
+          ApiFailureKind.serverError,
+          'El servidor de la NASA respondió con error (${resp.statusCode}).',
+        );
+      }
+      return ApiResult.ok(parser(utf8.decode(resp.bodyBytes)));
+    } catch (e) {
+      return _classifyError<T>(e);
+    }
+  }
+
   DailyApod? _parseWpApodItem(Map<String, dynamic> raw) {
     if (raw['media_type'] != 'image') return null;
-    final imageUrl =
-        (raw['hdurl'] as String?) ?? (raw['url'] as String?) ?? '';
-    if (imageUrl.isEmpty) return null;
+    // IMPORTANT: `url` on science.nasa.gov apod-basic is an HTML article page;
+    // only `hdurl` points to the actual image file.
+    final imageUrl = raw['hdurl'] as String?;
+    if (imageUrl == null || imageUrl.trim().isEmpty) return null;
+
     final copyright = raw['copyright'] as String?;
     final credit = raw['credit'] as String?;
     final isPublic = copyright == null ||
         copyright.trim().isEmpty ||
         copyright.toLowerCase().contains('public domain');
-    final rawExpl = raw['explanation'] as String? ?? '';
-    final cleanExpl = HtmlCleaner.clean(rawExpl);
-    final cleanTitle =
-        HtmlCleaner.clean(raw['title'] as String? ?? 'Imagen Astronómica del Día');
+    final cleanExpl = HtmlCleaner.clean(raw['explanation'] as String? ?? '');
+    final cleanTitle = HtmlCleaner.clean(
+      raw['title'] as String? ?? 'Imagen Astronómica del Día',
+    );
     final cleanCredit = credit != null ? HtmlCleaner.clean(credit) : null;
 
     return DailyApod(
       title: cleanTitle.isNotEmpty ? cleanTitle : 'Imagen Astronómica del Día',
       date: raw['date'] as String? ?? '',
       explanation: cleanExpl,
-      imageUrl: imageUrl,
+      imageUrl: imageUrl.trim(),
       credit: (cleanCredit != null && cleanCredit.isNotEmpty)
           ? 'Crédito: $cleanCredit (NASA APOD)'
           : (isPublic
@@ -94,7 +140,6 @@ class HttpNasaApiService implements NasaApiService {
 
   @override
   Future<DailyApod?> fetchDailyApod({String? dateIso}) async {
-    // 1. Primary: official NASA Science WordPress APOD endpoint
     try {
       if (dateIso != null && dateIso.isNotEmpty) {
         final parsed = DateTime.tryParse(dateIso);
@@ -113,7 +158,7 @@ class HttpNasaApiService implements NasaApiService {
             }
           }
 
-          // Fallback to +/-2 days range if exact day was a video or unavailable
+          // Fallback to +/-2 days range on the same official WP endpoint
           final from = _toYyMmDd(parsed.subtract(const Duration(days: 2)));
           final to = _toYyMmDd(parsed.add(const Duration(days: 2)));
           final rangeUri = Uri.parse(
@@ -132,134 +177,130 @@ class HttpNasaApiService implements NasaApiService {
             }
           }
         }
-      } else {
-        final wpUri = Uri.parse(
-          'https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=5',
-        );
-        final resp =
-            await _client.get(wpUri).timeout(const Duration(seconds: 8));
-        if (resp.statusCode == 200) {
-          final decoded = jsonDecode(resp.body);
-          final list = decoded is List ? decoded : [decoded];
-          for (final raw in list) {
-            if (raw is Map<String, dynamic>) {
-              final item = _parseWpApodItem(raw);
-              if (item != null) return item;
-            }
-          }
-        }
+        return null;
       }
-    } catch (_) {
-      // Fall through to legacy endpoint fallback.
-    }
 
-    // 2. Fallback: legacy api.nasa.gov/planetary/apod
-    try {
-      final dateParam =
-          (dateIso != null && dateIso.isNotEmpty) ? '&date=$dateIso' : '';
-      final uri = Uri.parse(
-        'https://api.nasa.gov/planetary/apod?api_key=$_apiKey$dateParam',
+      final wpUri = Uri.parse(
+        'https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=5',
       );
-      final resp = await _client.get(uri).timeout(const Duration(seconds: 8));
+      final resp =
+          await _client.get(wpUri).timeout(const Duration(seconds: 8));
       if (resp.statusCode != 200) return null;
 
-      final data = jsonDecode(resp.body) as Map<String, dynamic>;
-      if (data['media_type'] != 'image') return null;
-
-      final copyright = data['copyright'] as String?;
-      final imageUrl = data['url'] as String?;
-      if (imageUrl == null || imageUrl.isEmpty) return null;
-
-      return DailyApod(
-        title: HtmlCleaner.clean(
-          data['title'] as String? ?? 'Imagen Astronómica del Día',
-        ),
-        date: data['date'] as String? ?? '',
-        explanation: HtmlCleaner.clean(data['explanation'] as String? ?? ''),
-        imageUrl: imageUrl,
-        credit: copyright != null && copyright.trim().isNotEmpty
-            ? 'Crédito: ${HtmlCleaner.clean(copyright)} (vía NASA APOD)'
-            : 'Crédito: NASA / Dominio Público (APOD)',
-        isPublicDomain: copyright == null || copyright.trim().isEmpty,
-      );
+      final decoded = jsonDecode(resp.body);
+      final list = decoded is List ? decoded : [decoded];
+      for (final raw in list) {
+        if (raw is Map<String, dynamic>) {
+          final item = _parseWpApodItem(raw);
+          if (item != null) return item;
+        }
+      }
+      return null;
     } catch (_) {
       return null;
     }
   }
 
+  String? _pickBestImageHref(List<dynamic> links) {
+    String? fallback;
+    for (final rawLink in links) {
+      final map = rawLink as Map<String, dynamic>;
+      final href = map['href'] as String?;
+      if (href == null || href.isEmpty) continue;
+      fallback ??= href;
+      if (href.contains('~large.')) return href;
+      if (href.contains('~medium.')) fallback = href;
+    }
+    return fallback;
+  }
+
+  List<NasaMediaItem> _parseLibraryItems(String body, {int limit = 12}) {
+    final root = jsonDecode(body) as Map<String, dynamic>;
+    final collection = root['collection'] as Map<String, dynamic>?;
+    final items = collection?['items'] as List<dynamic>? ?? [];
+
+    final results = <NasaMediaItem>[];
+    for (final raw in items.take(limit)) {
+      final item = raw as Map<String, dynamic>;
+      final dataList = item['data'] as List<dynamic>? ?? [];
+      final links = item['links'] as List<dynamic>? ?? [];
+      if (dataList.isEmpty || links.isEmpty) continue;
+
+      final meta = dataList.first as Map<String, dynamic>;
+      final href = _pickBestImageHref(links);
+      if (href == null || href.isEmpty) continue;
+
+      final cleanTitle =
+          HtmlCleaner.clean(meta['title'] as String? ?? 'Archivo NASA');
+      final cleanDesc =
+          HtmlCleaner.clean(meta['description'] as String? ?? '');
+
+      results.add(
+        NasaMediaItem(
+          nasaId: meta['nasa_id'] as String? ?? '',
+          title: cleanTitle.isNotEmpty ? cleanTitle : 'Archivo NASA',
+          description: cleanDesc,
+          imageUrl: href,
+          center: meta['center'] as String? ?? 'NASA',
+          dateCreated: meta['date_created'] as String? ?? '',
+        ),
+      );
+    }
+    return results;
+  }
+
   @override
-  Future<List<NasaMediaItem>> searchNasaLibrary(
+  Future<ApiResult<List<NasaMediaItem>>> searchNasaLibrary(
     String query, {
     int limit = 12,
     int? yearStart,
     String? center,
     int page = 1,
-  }) async {
-    try {
-      final params = <String, String>{
-        'q': query,
-        'media_type': 'image',
-        'page': '$page',
-        'page_size': '$limit',
-      };
-      if (yearStart != null) {
-        params['year_start'] = '$yearStart';
-      }
-      if (center != null && center.trim().isNotEmpty) {
-        params['center'] = center.trim();
-      }
-      final uri = Uri.https('images-api.nasa.gov', '/search', params);
-      final resp = await _client.get(uri).timeout(const Duration(seconds: 8));
-      if (resp.statusCode != 200) return const [];
-
-      final root = jsonDecode(resp.body) as Map<String, dynamic>;
-      final collection = root['collection'] as Map<String, dynamic>?;
-      final items = collection?['items'] as List<dynamic>? ?? [];
-
-      final results = <NasaMediaItem>[];
-      for (final raw in items.take(limit)) {
-        final item = raw as Map<String, dynamic>;
-        final dataList = item['data'] as List<dynamic>? ?? [];
-        final links = item['links'] as List<dynamic>? ?? [];
-        if (dataList.isEmpty || links.isEmpty) continue;
-
-        final meta = dataList.first as Map<String, dynamic>;
-        final href = (links.first as Map<String, dynamic>)['href'] as String?;
-        if (href == null || href.isEmpty) continue;
-
-        final cleanTitle =
-            HtmlCleaner.clean(meta['title'] as String? ?? 'Archivo NASA');
-        final cleanDesc =
-            HtmlCleaner.clean(meta['description'] as String? ?? '');
-
-        results.add(
-          NasaMediaItem(
-            nasaId: meta['nasa_id'] as String? ?? '',
-            title: cleanTitle.isNotEmpty ? cleanTitle : 'Archivo NASA',
-            description: cleanDesc,
-            imageUrl: href,
-            center: meta['center'] as String? ?? 'NASA',
-            dateCreated: meta['date_created'] as String? ?? '',
-          ),
-        );
-      }
-      return results;
-    } catch (_) {
-      return const [];
+  }) {
+    final params = <String, String>{
+      'q': query,
+      'media_type': 'image',
+      'page': '$page',
+      'page_size': '$limit',
+    };
+    if (yearStart != null) {
+      params['year_start'] = '$yearStart';
     }
+    if (center != null && center.trim().isNotEmpty) {
+      params['center'] = center.trim();
+    }
+    final uri = Uri.https('images-api.nasa.gov', '/search', params);
+    return _getAndParse(
+      uri,
+      (body) => _parseLibraryItems(body, limit: limit),
+      timeout: const Duration(seconds: 8),
+    );
   }
 
   @override
-  Future<List<NearEarthAsteroid>> fetchTodayAsteroids() async {
-    try {
-      final today = _ymd(DateTime.now().toUtc());
-      final uri = Uri.parse(
-        'https://api.nasa.gov/neo/rest/v1/feed?start_date=$today&end_date=$today&api_key=$_apiKey',
-      );
-      final resp = await _client.get(uri).timeout(const Duration(seconds: 10));
-      if (resp.statusCode != 200) return const [];
+  Future<ApiResult<NasaMediaItem?>> fetchNasaItemById(String nasaId) {
+    final uri = Uri.https('images-api.nasa.gov', '/search', {
+      'nasa_id': nasaId,
+      'media_type': 'image',
+    });
+    return _getAndParse(
+      uri,
+      (body) {
+        final items = _parseLibraryItems(body, limit: 1);
+        return items.isNotEmpty ? items.first : null;
+      },
+      timeout: const Duration(seconds: 8),
+    );
+  }
 
-      final root = jsonDecode(resp.body) as Map<String, dynamic>;
+  @override
+  Future<ApiResult<List<NearEarthAsteroid>>> fetchTodayAsteroids() {
+    final today = _ymd(DateTime.now().toUtc());
+    final uri = Uri.parse(
+      'https://api.nasa.gov/neo/rest/v1/feed?start_date=$today&end_date=$today&api_key=$_apiKey',
+    );
+    return _getAndParse(uri, (body) {
+      final root = jsonDecode(body) as Map<String, dynamic>;
       final nearObjects =
           root['near_earth_objects'] as Map<String, dynamic>? ?? {};
       final list = nearObjects[today] as List<dynamic>? ?? [];
@@ -267,8 +308,8 @@ class HttpNasaApiService implements NasaApiService {
       final results = <NearEarthAsteroid>[];
       for (final raw in list) {
         final item = raw as Map<String, dynamic>;
-        final est = item['estimated_diameter']?['meters']
-            as Map<String, dynamic>?;
+        final est =
+            item['estimated_diameter']?['meters'] as Map<String, dynamic>?;
         final approaches = item['close_approach_data'] as List<dynamic>? ?? [];
         final approach = approaches.isNotEmpty
             ? approaches.first as Map<String, dynamic>
@@ -276,8 +317,7 @@ class HttpNasaApiService implements NasaApiService {
 
         final velStr = approach['relative_velocity']?['kilometers_per_hour']
             as String?;
-        final distStr =
-            approach['miss_distance']?['kilometers'] as String?;
+        final distStr = approach['miss_distance']?['kilometers'] as String?;
 
         results.add(
           NearEarthAsteroid(
@@ -286,40 +326,39 @@ class HttpNasaApiService implements NasaApiService {
                 .replaceAll('(', '')
                 .replaceAll(')', ''),
             diameterMinMeters:
-                (est?['estimated_diameter_min'] as num?)?.toDouble() ?? 0.0,
+                (est?['estimated_diameter_min'] as num?)?.toDouble(),
             diameterMaxMeters:
-                (est?['estimated_diameter_max'] as num?)?.toDouble() ?? 0.0,
-            velocityKmPerHour: double.tryParse(velStr ?? '') ?? 0.0,
-            missDistanceKm: double.tryParse(distStr ?? '') ?? 0.0,
+                (est?['estimated_diameter_max'] as num?)?.toDouble(),
+            velocityKmPerHour: double.tryParse(velStr ?? ''),
+            missDistanceKm: double.tryParse(distStr ?? ''),
             isPotentiallyHazardous:
                 item['is_potentially_hazardous_asteroid'] as bool? ?? false,
           ),
         );
       }
-      results.sort((a, b) => a.missDistanceKm.compareTo(b.missDistanceKm));
+      results.sort((a, b) {
+        final da = a.missDistanceKm ?? double.infinity;
+        final db = b.missDistanceKm ?? double.infinity;
+        return da.compareTo(db);
+      });
       return results;
-    } catch (_) {
-      return const [];
-    }
+    });
   }
 
   @override
-  Future<List<SolarFlareEvent>> fetchRecentSolarFlares() async {
-    try {
-      final now = DateTime.now().toUtc();
-      final start = now.subtract(const Duration(days: 30));
-      final uri = Uri.parse(
-        'https://api.nasa.gov/DONKI/FLR?startDate=${_ymd(start)}&endDate=${_ymd(now)}&api_key=$_apiKey',
-      );
-      final resp = await _client.get(uri).timeout(const Duration(seconds: 10));
-      if (resp.statusCode != 200) return const [];
-
-      final list = jsonDecode(resp.body) as List<dynamic>;
+  Future<ApiResult<List<SolarFlareEvent>>> fetchRecentSolarFlares() {
+    final now = DateTime.now().toUtc();
+    final start = now.subtract(const Duration(days: 30));
+    final uri = Uri.parse(
+      'https://ccmc.gsfc.nasa.gov/DONKI-API/get/FLR?startDate=${_ymd(start)}&endDate=${_ymd(now)}',
+    );
+    return _getAndParse(uri, (body) {
+      final list = jsonDecode(body) as List<dynamic>;
       final results = list.map((raw) {
         final item = raw as Map<String, dynamic>;
         return SolarFlareEvent(
           flrId: item['flrID'] as String? ?? '',
-          classType: item['classType'] as String? ?? 'C',
+          classType: item['classType'] as String? ?? 'Sin dato',
           beginTime: item['beginTime'] as String? ?? '',
           peakTime: item['peakTime'] as String? ?? '',
           sourceLocation: item['sourceLocation'] as String? ?? '',
@@ -328,17 +367,13 @@ class HttpNasaApiService implements NasaApiService {
 
       results.sort((a, b) => b.beginTime.compareTo(a.beginTime));
       return results.take(15).toList();
-    } catch (_) {
-      return const [];
-    }
+    });
   }
 
   @override
   Future<EpicEarthImage?> fetchLatestEpicEarth() async {
     try {
-      final uri = Uri.parse(
-        'https://api.nasa.gov/EPIC/api/natural/images?api_key=$_apiKey',
-      );
+      final uri = Uri.parse('https://epic.gsfc.nasa.gov/api/natural');
       final resp = await _client.get(uri).timeout(const Duration(seconds: 10));
       if (resp.statusCode != 200) return null;
 
@@ -353,7 +388,7 @@ class HttpNasaApiService implements NasaApiService {
       final datePart = dateStr.substring(0, 10).split('-');
       if (datePart.length != 3) return null;
       final url =
-          'https://api.nasa.gov/EPIC/archive/natural/${datePart[0]}/${datePart[1]}/${datePart[2]}/jpg/$image.jpg?api_key=$_apiKey';
+          'https://epic.gsfc.nasa.gov/archive/natural/${datePart[0]}/${datePart[1]}/${datePart[2]}/jpg/$image.jpg';
 
       return EpicEarthImage(
         identifier: item['identifier'] as String? ?? '',
@@ -367,15 +402,12 @@ class HttpNasaApiService implements NasaApiService {
   }
 
   @override
-  Future<List<EarthNaturalEvent>> fetchEarthNaturalEvents() async {
-    try {
-      final uri = Uri.parse(
-        'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=15',
-      );
-      final resp = await _client.get(uri).timeout(const Duration(seconds: 10));
-      if (resp.statusCode != 200) return const [];
-
-      final root = jsonDecode(resp.body) as Map<String, dynamic>;
+  Future<ApiResult<List<EarthNaturalEvent>>> fetchEarthNaturalEvents() {
+    final uri = Uri.parse(
+      'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=15',
+    );
+    return _getAndParse(uri, (body) {
+      final root = jsonDecode(body) as Map<String, dynamic>;
       final events = root['events'] as List<dynamic>? ?? [];
       return events.map((raw) {
         final item = raw as Map<String, dynamic>;
@@ -395,36 +427,34 @@ class HttpNasaApiService implements NasaApiService {
           dateIso: dateIso,
         );
       }).toList();
-    } catch (_) {
-      return const [];
-    }
+    });
   }
 
   @override
-  Future<List<LiveExoplanet>> fetchLatestExoplanets() async {
-    try {
-      final uri = Uri.parse(
-        'https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+15+pl_name,hostname,disc_year,discoverymethod,pl_rade,sy_dist+from+pscomppars+where+disc_year+is+not+null+order+by+disc_year+desc&format=json',
-      );
-      final resp = await _client.get(uri).timeout(const Duration(seconds: 12));
-      if (resp.statusCode != 200) return const [];
-
-      final list = jsonDecode(resp.body) as List<dynamic>;
-      return list.map((raw) {
-        final item = raw as Map<String, dynamic>;
-        final distParsecs = (item['sy_dist'] as num?)?.toDouble() ?? 0.0;
-        return LiveExoplanet(
-          name: item['pl_name'] as String? ?? 'Exoplaneta',
-          hostStar: item['hostname'] as String? ?? '',
-          discoveryYear: (item['disc_year'] as num?)?.toInt() ?? 2024,
-          discoveryMethod: item['discoverymethod'] as String? ?? '',
-          radiusEarths: (item['pl_rade'] as num?)?.toDouble() ?? 1.0,
-          distanceLightYears: distParsecs * 3.26156,
-        );
-      }).toList();
-    } catch (_) {
-      return const [];
-    }
+  Future<ApiResult<List<LiveExoplanet>>> fetchLatestExoplanets() {
+    final uri = Uri.parse(
+      'https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+15+pl_name,hostname,disc_year,discoverymethod,pl_rade,sy_dist+from+pscomppars+where+disc_year+is+not+null+order+by+disc_year+desc&format=json',
+    );
+    return _getAndParse(
+      uri,
+      (body) {
+        final list = jsonDecode(body) as List<dynamic>;
+        return list.map((raw) {
+          final item = raw as Map<String, dynamic>;
+          final distParsecs = (item['sy_dist'] as num?)?.toDouble();
+          return LiveExoplanet(
+            name: item['pl_name'] as String? ?? 'Exoplaneta',
+            hostStar: item['hostname'] as String? ?? 'Sin dato',
+            discoveryYear: (item['disc_year'] as num?)?.toInt(),
+            discoveryMethod: item['discoverymethod'] as String? ?? 'Sin dato',
+            radiusEarths: (item['pl_rade'] as num?)?.toDouble(),
+            distanceLightYears:
+                distParsecs != null ? distParsecs * 3.26156 : null,
+          );
+        }).toList();
+      },
+      timeout: const Duration(seconds: 12),
+    );
   }
 }
 
@@ -438,27 +468,35 @@ class OfflineNasaApiService implements NasaApiService {
   Future<DailyApod?> fetchDailyApod({String? dateIso}) async => null;
 
   @override
-  Future<List<NasaMediaItem>> searchNasaLibrary(
+  Future<ApiResult<List<NasaMediaItem>>> searchNasaLibrary(
     String query, {
     int limit = 12,
     int? yearStart,
     String? center,
     int page = 1,
   }) async =>
-      const [];
+      const ApiResult.ok([]);
 
   @override
-  Future<List<NearEarthAsteroid>> fetchTodayAsteroids() async => const [];
+  Future<ApiResult<NasaMediaItem?>> fetchNasaItemById(String nasaId) async =>
+      const ApiResult.ok(null);
 
   @override
-  Future<List<SolarFlareEvent>> fetchRecentSolarFlares() async => const [];
+  Future<ApiResult<List<NearEarthAsteroid>>> fetchTodayAsteroids() async =>
+      const ApiResult.ok([]);
+
+  @override
+  Future<ApiResult<List<SolarFlareEvent>>> fetchRecentSolarFlares() async =>
+      const ApiResult.ok([]);
 
   @override
   Future<EpicEarthImage?> fetchLatestEpicEarth() async => null;
 
   @override
-  Future<List<EarthNaturalEvent>> fetchEarthNaturalEvents() async => const [];
+  Future<ApiResult<List<EarthNaturalEvent>>> fetchEarthNaturalEvents() async =>
+      const ApiResult.ok([]);
 
   @override
-  Future<List<LiveExoplanet>> fetchLatestExoplanets() async => const [];
+  Future<ApiResult<List<LiveExoplanet>>> fetchLatestExoplanets() async =>
+      const ApiResult.ok([]);
 }
